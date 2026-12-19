@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PiLex Arena — Pi Ecosystem Edition</title>
+  <style>
+    :root {
+      --bg: #0a0516;
+      --surface: #140b29;
+      --card: #1d103b;
+      --purple: #783be8;
+      --purple-hi: #a478ff;
+      --gold: #f5b942;
+      --gold-hi: #ffe08a;
+      --text: #f7f5ff;
+      --muted: #b6aad6;
+      --ok: #22c55e;
+      --line: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    body { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 440px; height: 100dvh; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--surface), var(--bg)); border-inline: 1px solid var(--line); position: relative; }
+
+    /* Pi-style Top Header */
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .orb { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--gold)); color: #120924; font-weight: 900; font-size: 1.2rem; display: grid; place-items: center; flex: none; }
+    .title { font-weight: 900; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-btns { display: flex; gap: 6px; flex: none; }
+    .pill { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 9px; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+    .pill.gold { border-color: rgba(245,185,66,0.5); background: rgba(245,185,66,0.14); color: var(--gold-hi); }
+
+    /* Pi-style Slide-out Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58); z-index: 60; backdrop-filter: blur(2px); }
+    .drawer { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: min(292px, 82vw); background: linear-gradient(180deg, #1a0d38, #0c061b); border-inline-end: 1px solid rgba(245,185,66,0.28); z-index: 70; padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 16px 0 40px rgba(0,0,0,0.7); overflow-y: auto; }
+    .drawer-hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .drawer-item { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 13px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+    .drawer-item span { display: inline-flex; align-items: center; gap: 8px; }
+
+    /* Language Popover */
+    .lang-menu { position: absolute; top: 54px; inset-inline-end: 12px; z-index: 45; width: 214px; background: var(--card); border: 1px solid rgba(245,185,66,0.4); border-radius: 16px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; box-shadow: 0 14px 32px rgba(0,0,0,0.65); }
+    .lang-opt { border: none; border-radius: 10px; padding: 7px 6px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .lang-opt.active { background: var(--gold); color: #120924; font-weight: 900; }
+
+    .main { flex: 1; overflow-y: auto; padding: 10px 14px 76px; display: flex; flex-direction: column; gap: 10px; }
+    .toast { text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--gold-hi); min-height: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+    .hero { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(120,59,232,0.28), rgba(29,16,59,0.95)); border-color: rgba(245,185,66,0.3); }
+    .bal { font-size: 1.45rem; font-weight: 950; color: var(--gold-hi); }
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(10,5,22,0.6); border: 1px solid var(--line); color: var(--muted); }
+
+    .board-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 8px; }
+    .badge { background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.4); color: #4ade80; border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+    .words { display: flex; flex-direction: column; gap: 6px; direction: ltr; unicode-bidi: isolate; margin-bottom: 10px; }
+    .row { display: flex; justify-content: center; gap: 5px; }
+    .slot { width: 34px; height: 34px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 900; font-size: 0.98rem; }
+    .slot.open { background: linear-gradient(135deg, var(--purple), #4e1ea8); border-color: var(--gold); color: var(--gold-hi); }
+
+    .live-word { text-align: center; min-height: 28px; font-weight: 950; font-size: 1.15rem; letter-spacing: 5px; color: var(--gold-hi); direction: ltr; unicode-bidi: isolate; margin-bottom: 6px; text-shadow: 0 2px 14px rgba(245, 185, 66, 0.35); }
+
+    .wheel { position: relative; width: 236px; height: 236px; margin: 0 auto 12px; border-radius: 50%; background: radial-gradient(circle, rgba(120,59,232,0.25), rgba(10,5,22,0.96)); border: 2px solid rgba(245,185,66,0.35); touch-action: none; }
+    .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .wheel-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(145deg, rgba(245,185,66,0.26), rgba(120,59,232,0.35)); border: 1.5px solid rgba(245,185,66,0.65); color: var(--gold-hi); font-weight: 900; font-size: 1.45rem; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 20px rgba(245,185,66,0.25); transition: transform 0.22s ease; }
+    .wheel-center.spin { animation: piSpin 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes piSpin {
+      0% { transform: translate(-50%,-50%) rotate(0deg) scale(1); }
+      50% { transform: translate(-50%,-50%) rotate(180deg) scale(1.12); }
+      100% { transform: translate(-50%,-50%) rotate(360deg) scale(1); }
+    }
+
+    .key { position: absolute; width: 50px; height: 50px; border-radius: 50%; transform: translate(-50%,-50%); background: linear-gradient(145deg, #2d185c, #180c33); border: 2px solid var(--purple-hi); color: #fff; font-weight: 900; font-size: 1.15rem; display: grid; place-items: center; cursor: pointer; transition: left 0.28s cubic-bezier(0.22,1,0.36,1), top 0.28s cubic-bezier(0.22,1,0.36,1), transform 0.12s ease; }
+    .key.pick { background: linear-gradient(135deg, var(--gold-hi), #d8900d); color: #120924; border-color: #fff; transform: translate(-50%,-50%) scale(1.1); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .seg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 13px; border: 1px solid var(--line); margin-bottom: 10px; }
+    .seg-btn { border: none; border-radius: 10px; padding: 8px; background: transparent; color: var(--muted); font-weight: 800; font-size: 0.78rem; cursor: pointer; }
+    .seg-btn.active { background: linear-gradient(135deg, var(--gold), #d8900d); color: #120924; }
+
+    .btn { border: none; border-radius: 12px; padding: 10px 8px; font-weight: 800; font-size: 0.76rem; color: #fff; background: linear-gradient(135deg, var(--purple), #5725bd); cursor: pointer; }
+    .btn.gold { background: linear-gradient(135deg, var(--gold), #d8900d); color: #120924; }
+    .btn.ghost { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+
+    .h-title { font-weight: 900; font-size: 0.9rem; margin-bottom: 4px; }
+    .h-sub { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+    .inp { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 9px 10px; color: #fff; font-weight: 700; margin-bottom: 7px; }
+    .log { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; font-size: 0.76rem; margin-bottom: 6px; }
+    .rank-left { display: flex; align-items: center; gap: 9px; }
+    .rank-pos { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 0.74rem; background: rgba(120,59,232,0.3); color: var(--gold-hi); }
+    .code-box { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid rgba(245,185,66,0.4); border-radius: 12px; padding: 8px 10px; font-weight: 900; color: var(--gold-hi); margin-bottom: 8px; font-size: 0.82rem; }
+
+    /* 3-Icon Pi-style Bottom Nav */
+    .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: rgba(16,8,34,0.97); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px 10px 8px; }
+    .nav-btn { border: none; background: transparent; color: var(--muted); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.68rem; font-weight: 800; cursor: pointer; }
+    .nav-btn.active { color: var(--gold-hi); background: rgba(245,185,66,0.12); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" dir="ltr">
+    <header class="hdr">
+      <div class="brand">
+        <button type="button" class="pill" id="menuBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+        <div class="orb">π</div>
+        <div style="min-width:0;">
+          <div class="title">PiLex Arena</div>
+          <div class="sub" id="uiSub">Pi Ecosystem • 3000 Levels</div>
+        </div>
+      </div>
+      <div class="hdr-btns">
+        <button type="button" class="pill" id="langBtn" onclick="toggleLangs()">🌐 EN</button>
+        <button type="button" class="pill gold" id="lvlBtn" onclick="setTab('leaderboard')">Lvl 1</button>
+      </div>
+    </header>
+
+    <div class="lang-menu hidden" id="langMenu"></div>
+
+    <!-- Pi-style Side Drawer -->
+    <div class="drawer-backdrop hidden" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+    <aside class="drawer hidden" id="drawer">
+      <div class="drawer-hdr">
+        <div>
+          <div class="title" id="drawerTitle">PiLex Menu</div>
+          <div class="sub" id="drawerSub">Pioneer • Pi Network</div>
+        </div>
+        <button type="button" class="pill" onclick="toggleDrawer(false)">✕</button>
+      </div>
+      <button type="button" class="drawer-item" onclick="setTab('arena');toggleDrawer(false);"><span>π <span id="dArena">Arena</span></span><span>›</span></button>
+      <button type="button" class="drawer-item" onclick="setTab('wallet');setWalletMode('deposit');toggleDrawer(false);"><span>💳 <span id="dWallet">Wallet</span></span><span>›</span></button>
+      <button type="button" class="drawer-item" onclick="setTab('leaderboard');toggleDrawer(false);"><span>🏅 <span id="dBoard">Leaderboard</span></span><span>›</span></button>
+      <button type="button" class="drawer-item" onclick="openInviteModal();"><span>👥 <span id="dInvite">Invite Friends</span></span><span>›</span></button>
+      <button type="button" class="drawer-item" onclick="openLevelsModal();"><span>🎯 <span id="dLevels">Jump to Level</span></span><span>›</span></button>
+      <button type="button" class="drawer-item" onclick="toggleSound();"><span id="dSound">🔊 Sound: ON</span><span>↺</span></button>
+      <div class="card" style="margin-top:auto;">
+        <div class="h-title" id="dSdkTitle">Pi SDK Status</div>
+        <div class="h-sub" style="margin:0;" id="dSdkSub">Sandbox / Simulation Ready • Local Save</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="toast" id="toast">Swipe letters • Tap π to shuffle</div>
+
+      <!-- 1. ARENA -->
+      <section id="tab-arena" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card hero">
+          <div>
+            <div class="sub" id="uiBalLbl">Available Pi Balance</div>
+            <div class="bal" id="balTxt">0.1000 π</div>
+          </div>
+          <div class="chips">
+            <span class="chip" id="chipRank">Pioneer</span>
+            <span class="chip" id="chipCombo">1.00x</span>
+            <span class="chip" id="chipWorld">Genesis Node</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="board-top">
+            <strong id="lvlTitle">Level 1 • Genesis Node</strong>
+            <span class="badge" id="cntTxt">0 / 4</span>
+          </div>
+          <div class="words" id="wordsBox"></div>
+          <div class="live-word" id="guessTxt"></div>
+          <div class="wheel" id="wheelBox">
+            <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 236 236">
+              <polyline id="wheelLine" fill="none" stroke="#ffd97d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <button type="button" class="wheel-center" id="piShuffleBtn" title="Shuffle letters" onclick="shuffleKeys()">π</button>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn" id="bHint" onclick="hint(false)">💡 Hint (0.01π)</button>
+            <button type="button" class="btn gold" id="bHammer" onclick="hint(true)">🔨 Hammer</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. WALLET (DEPOSIT + WITHDRAW IN ONE ICON) -->
+      <section id="tab-wallet" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card hero">
+          <div>
+            <div class="sub" id="uiBalLbl2">Available Pi Balance</div>
+            <div class="bal" id="balTxt2">0.1000 π</div>
+          </div>
+          <span class="chip">Pi Wallet</span>
+        </div>
+
+        <div class="card">
+          <div class="seg-tabs">
+            <button type="button" class="seg-btn active" id="segDeposit" onclick="setWalletMode('deposit')">⬇️ Deposit</button>
+            <button type="button" class="seg-btn" id="segWithdraw" onclick="setWalletMode('withdraw')">⬆️ Withdraw</button>
+          </div>
+
+          <div id="wallet-deposit">
+            <div class="h-title" id="uiDepTitle">Deposit Pi</div>
+            <div class="h-sub" id="uiDepSub">Top up your arena balance for hints and daily leagues.</div>
+            <div class="grid-2" style="margin-bottom:7px;">
+              <button type="button" class="btn ghost" onclick="setVal('depAmt',0.05)">+0.05 π</button>
+              <button type="button" class="btn ghost" onclick="setVal('depAmt',0.25)">+0.25 π</button>
+            </div>
+            <input class="inp" type="number" step="0.01" min="0.01" id="depAmt" value="0.10" />
+            <button type="button" class="btn gold" style="width:100%;" id="bDep" onclick="deposit()">Confirm Deposit</button>
+          </div>
+
+          <div id="wallet-withdraw" class="hidden">
+            <div class="h-title" id="uiWdrTitle">Withdraw Pi</div>
+            <div class="h-sub" id="uiWdrSub">Minimum withdrawal is 0.10 π.</div>
+            <input class="inp" type="text" id="wdrAddr" placeholder="Pi Wallet Address (G...)" />
+            <input class="inp" type="number" step="0.01" min="0.10" id="wdrAmt" value="0.10" />
+            <button type="button" class="btn gold" style="width:100%;" id="bWdr" onclick="withdraw()">Request Withdrawal</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="h-title" id="uiTxTitle">Wallet History</div>
+          <div id="txLog"></div>
+        </div>
+      </section>
+
+      <!-- 3. LEADERBOARD -->
+      <section id="tab-leaderboard" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiBoardTitle">PiLex Leaderboard</div>
+          <div class="h-sub" id="uiBoardSub">Top Pioneers ranked by level and Pi Arena score.</div>
+          <div id="boardList"></div>
+        </div>
+      </section>
+
+      <!-- OPTIONAL SECONDARY PANELS (OPENED FROM SIDE DRAWER) -->
+      <section id="tab-invite" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiInvTitle">Invite Friends</div>
+          <div class="h-sub" id="uiInvSub">Share your Pi referral code for bonus XP.</div>
+          <div class="code-box"><span id="refCode">PILEX-PI-NODE</span><button type="button" class="btn gold" style="padding:5px 9px;" onclick="copyRef()">Copy</button></div>
+          <button type="button" class="btn" style="width:100%;" id="bShare" onclick="shareLink()">Share on PiNet</button>
+        </div>
+      </section>
+
+      <section id="tab-levels" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiJumpTitle">Jump to Level (1–3000)</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input class="inp" style="margin:0;" type="number" min="1" max="3000" id="jumpInp" placeholder="1 - 3000" />
+            <button type="button" class="btn gold" onclick="jumpLvl()">Go</button>
+          </div>
+          <div id="cpBox"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3-Icon Pi-style Bottom Nav -->
+    <nav class="nav">
+      <button type="button" class="nav-btn active" data-t="arena" onclick="setTab('arena')"><span>π</span><span class="n">Arena</span></button>
+      <button type="button" class="nav-btn" data-t="wallet" onclick="setTab('wallet')"><span>💳</span><span class="n">Wallet</span></button>
+      <button type="button" class="nav-btn" data-t="leaderboard" onclick="setTab('leaderboard')"><span>🏅</span><span class="n">Leaderboard</span></button>
+    </nav>
+  </div>
+
+  <script>
+    const TOTAL = 3000;
+    const KEY = "pilex_arena_clean_v4";
+    const LANG_DIR = {
+      en: "ltr", fa: "rtl", tr: "ltr", ar: "rtl", es: "ltr",
+      fr: "ltr", de: "ltr", ru: "ltr", zh: "ltr", ja: "ltr"
+    };
+    const LANGS = [
+      { code: "en", label: "EN", name: "English" },
+      { code: "fa", label: "FA", name: "فارسی" },
+      { code: "tr", label: "TR", name: "Türkçe" },
+      { code: "ar", label: "AR", name: "العربية" },
+      { code: "es", label: "ES", name: "Español" },
+      { code: "fr", label: "FR", name: "Français" },
+      { code: "de", label: "DE", name: "Deutsch" },
+      { code: "ru", label: "RU", name: "Русский" },
+      { code: "zh", label: "ZH", name: "中文" },
+      { code: "ja", label: "JA", name: "日本語" }
+    ];
+    const T = {
+      en: { sub: "Pi Ecosystem • 3000 Levels", nav: ["Arena","Wallet","Leaderboard"], bal: "Available Pi Balance", world: "Genesis Node", lvl: "Level", hint: "💡 Hint (0.01π)", ham: "🔨 Hammer", depSeg: "⬇️ Deposit", wdrSeg: "⬆️ Withdraw", depT: "Deposit Pi", depS: "Top up your arena balance for hints and daily leagues.", depB: "Confirm Deposit", wdrT: "Withdraw Pi", wdrS: "Minimum withdrawal is 0.10 π.", wdrB: "Request Withdrawal", txT: "Wallet History", boardT: "PiLex Leaderboard", boardS: "Top Pioneers ranked by level and Pi Arena score.", invT: "Invite Friends", invS: "Share your Pi referral code for bonus XP.", share: "Share on PiNet", jumpT: "Jump to Level (1–3000)", sOn: "🔊 Sound: ON", sOff: "🔇 Sound: OFF", toast: "Swipe letters • Tap π to shuffle" },
+      fa: { sub: "اکوسیستم پای • ۳۰۰۰ مرحله", nav: ["آرنا","کیف پول","لیدربورد"], bal: "موجودی قابل استفاده Pi", world: "گره پیدایش", lvl: "مرحله", hint: "💡 راهنما (0.01π)", ham: "🔨 چکش", depSeg: "⬇️ واریز", wdrSeg: "⬆️ برداشت", depT: "واریز Pi", depS: "شارژ موجودی برای راهنما و لیگ روزانه.", depB: "تأیید واریز", wdrT: "برداشت Pi", wdrS: "حداقل برداشت 0.10 π است.", wdrB: "ثبت برداشت", txT: "تاریخچه کیف پول", boardT: "لیدربورد پای‌لکس", boardS: "رتبه‌بندی برترین پیشگامان بر اساس مرحله و امتیاز.", invT: "دعوت دوستان", invS: "کد دعوت پای را بفرستید.", share: "اشتراک در PiNet", jumpT: "پرش به مرحله (۱–۳۰۰۰)", sOn: "🔊 صدا: روشن", sOff: "🔇 صدا: خاموش", toast: "حروف را بکشید • برای جابه‌جایی π را بزنید" },
+      tr: { sub: "Pi Ekosistemi • 3000 Seviye", nav: ["Arena","Cüzdan","Liderlik"], bal: "Kullanılabilir Pi Bakiyesi", world: "Başlangıç Düğümü", lvl: "Seviye", hint: "💡 İpucu (0.01π)", ham: "🔨 Çekiç", depSeg: "⬇️ Yatır", wdrSeg: "⬆️ Çek", depT: "Pi Yatır", depS: "İpuçları ve lig için bakiyeye Pi ekleyin.", depB: "Yatırımı Onayla", wdrT: "Pi Çek", wdrS: "Minimum çekim 0.10 π.", wdrB: "Çekim Talebi", txT: "Cüzdan Geçmişi", boardT: "PiLex Liderlik Tablosu", boardS: "Seviye ve puana göre en iyi Öncüler.", invT: "Arkadaş Davet Et", invS: "Bonus XP için kodunu paylaş.", share: "PiNet'te Paylaş", jumpT: "Seviyeye Git (1–3000)", sOn: "🔊 Ses: AÇIK", sOff: "🔇 Ses: KAPALI", toast: "Harfleri kaydır • Karıştırmak için π dokun" },
+      ar: { sub: "نظام Pi • ٣٠٠٠ مرحلة", nav: ["الساحة","المحفظة","المتصدرون"], bal: "رصيد Pi المتاح", world: "عقدة البداية", lvl: "مرحلة", hint: "💡 تلميح (0.01π)", ham: "🔨 مطرقة", depSeg: "⬇️ إيداع", wdrSeg: "⬆️ سحب", depT: "إيداع Pi", depS: "أضف Pi للتلميحات والدوري اليومي.", depB: "تأكيد الإيداع", wdrT: "سحب Pi", wdrS: "الحد الأدنى للسحب 0.10 π.", wdrB: "طلب سحب", txT: "سجل المحفظة", boardT: "لوحة المتصدرين", boardS: "أفضل الرواد حسب المستوى والنقاط.", invT: "دعوة الأصدقاء", invS: "شارك رمز الدعوة لكسب XP.", share: "مشاركة في PiNet", jumpT: "الانتقال لمرحلة (١–٣٠٠٠)", sOn: "🔊 الصوت: يعمل", sOff: "🔇 الصوت: متوقف", toast: "اسحب الحروف • اضغط π للخلط" },
+      es: { sub: "Ecosistema Pi • 3000 Niveles", nav: ["Arena","Cartera","Clasificación"], bal: "Saldo Pi Disponible", world: "Nodo Génesis", lvl: "Nivel", hint: "💡 Pista (0.01π)", ham: "🔨 Martillo", depSeg: "⬇️ Depositar", wdrSeg: "⬆️ Retirar", depT: "Depositar Pi", depS: "Recarga tu saldo para pistas y ligas.", depB: "Confirmar Depósito", wdrT: "Retirar Pi", wdrS: "El retiro mínimo es 0.10 π.", wdrB: "Solicitar Retiro", txT: "Historial de Cartera", boardT: "Tabla de Líderes", boardS: "Mejores Pioneros por nivel y puntuación.", invT: "Invitar Amigos", invS: "Comparte tu código por XP extra.", share: "Compartir en PiNet", jumpT: "Ir a Nivel (1–3000)", sOn: "🔊 Sonido: ON", sOff: "🔇 Sonido: OFF", toast: "Desliza letras • Toca π para mezclar" },
+      fr: { sub: "Écosystème Pi • 3000 Niveaux", nav: ["Arène","Portefeuille","Classement"], bal: "Solde Pi Disponible", world: "Nœud Genèse", lvl: "Niveau", hint: "💡 Indice (0.01π)", ham: "🔨 Marteau", depSeg: "⬇️ Dépôt", wdrSeg: "⬆️ Retrait", depT: "Déposer Pi", depS: "Ajoutez des Pi pour indices et ligues.", depB: "Confirmer le Dépôt", wdrT: "Retirer Pi", wdrS: "Retrait minimum : 0.10 π.", wdrB: "Demander Retrait", txT: "Historique", boardT: "Classement PiLex", boardS: "Meilleurs Pionniers par niveau.", invT: "Inviter des Amis", invS: "Partagez votre code pour XP.", share: "Partager sur PiNet", jumpT: "Niveau (1–3000)", sOn: "🔊 Son : ON", sOff: "🔇 Son : OFF", toast: "Glissez les lettres • Touchez π" },
+      de: { sub: "Pi-Ökosystem • 3000 Level", nav: ["Arena","Wallet","Bestenliste"], bal: "Verfügbares Pi", world: "Genesis-Knoten", lvl: "Level", hint: "💡 Tipp (0.01π)", ham: "🔨 Hammer", depSeg: "⬇️ Einzahlen", wdrSeg: "⬆️ Auszahlen", depT: "Pi Einzahlen", depS: "Guthaben für Tipps und Ligen laden.", depB: "Einzahlung bestätigen", wdrT: "Pi Auszahlen", wdrS: "Mindestauszahlung 0.10 π.", wdrB: "Auszahlung anfordern", txT: "Verlauf", boardT: "PiLex Bestenliste", boardS: "Top-Pioniere nach Level und Score.", invT: "Freunde einladen", invS: "Code teilen für Bonus-XP.", share: "Auf PiNet teilen", jumpT: "Level wählen (1–3000)", sOn: "🔊 Ton: AN", sOff: "🔇 Ton: AUS", toast: "Buchstaben ziehen • π zum Mischen" },
+      ru: { sub: "Экосистема Pi • 3000 Уровней", nav: ["Арена","Кошелёк","Рейтинг"], bal: "Доступный баланс Pi", world: "Узел Генезиса", lvl: "Уровень", hint: "💡 Подсказка (0.01π)", ham: "🔨 Молот", depSeg: "⬇️ Депозит", wdrSeg: "⬆️ Вывод", depT: "Пополнить Pi", depS: "Пополните баланс для подсказок и лиг.", depB: "Подтвердить", wdrT: "Вывести Pi", wdrS: "Минимум для вывода 0.10 π.", wdrB: "Запросить вывод", txT: "История", boardT: "Рейтинг PiLex", boardS: "Лучшие Пионеры по уровню и очкам.", invT: "Пригласить друзей", invS: "Делитесь кодом за бонус XP.", share: "Поделиться в PiNet", jumpT: "Уровень (1–3000)", sOn: "🔊 Звук: ВКЛ", sOff: "🔇 Звук: ВЫКЛ", toast: "Свайп по буквам • π — перемешать" },
+      zh: { sub: "Pi 生态 • 3000 关", nav: ["竞技场","钱包","排行榜"], bal: "可用 Pi 余额", world: "创世节点", lvl: "第", hint: "💡 提示 (0.01π)", ham: "🔨 锤子", depSeg: "⬇️ 充值", wdrSeg: "⬆️ 提现", depT: "充值 Pi", depS: "为提示和每日联赛充值。", depB: "确认充值", wdrT: "提现 Pi", wdrS: "最低提现 0.10 π。", wdrB: "申请提现", txT: "钱包记录", boardT: "PiLex 排行榜", boardS: "按关卡和积分排名的先锋。", invT: "邀请好友", invS: "分享邀请码赢取经验。", share: "分享到 PiNet", jumpT: "跳转关卡 (1–3000)", sOn: "🔊 音效：开", sOff: "🔇 音效：关", toast: "滑动连词 • 点击 π 洗牌" },
+      ja: { sub: "Piエコシステム • 3000レベル", nav: ["アリーナ","ウォレット","ランキング"], bal: "利用可能Pi残高", world: "ジェネシスノード", lvl: "レベル", hint: "💡 ヒント (0.01π)", ham: "🔨 ハンマー", depSeg: "⬇️ 入金", wdrSeg: "⬆️ 出金", depT: "Piを入金", depS: "ヒントやリーグ用に残高を追加。", depB: "入金確定", wdrT: "Piを出金", wdrS: "最低出金額は 0.10 π。", wdrB: "出金申請", txT: "履歴", boardT: "PiLex ランキング", boardS: "レベルとスコア別トップパイオニア。", invT: "友達を招待", invS: "招待コードでXP獲得。", share: "PiNetで共有", jumpT: "レベル移動 (1–3000)", sOn: "🔊 音：ON", sOff: "🔇 音：OFF", toast: "なぞって単語作成 • πでシャッフル" }
+    };
+    const PUZZLES = [
+      { letters: ["N","O","D","E"], words: ["NODE","DONE","ONE","DEN"] },
+      { letters: ["M","A","I","N"], words: ["MAIN","MAN","MIN"] },
+      { letters: ["K","Y","C","P"], words: ["KYC","PYC"] },
+      { letters: ["H","A","S","H"], words: ["HASH","ASH"] },
+      { letters: ["S","D","K","P"], words: ["SDK","PAD"] },
+      { letters: ["P","I","N","E"], words: ["PINE","PIN","PIE"] }
+    ];
+
+    let state = { lang:"en", level:1, balance:0.10, combo:1.0, sound:true, found:[], open:[], tx:[{t:"Sandbox Grant",a:"+0.1000 π"}] };
+    try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+    const puz = () => PUZZLES[(state.level - 1) % PUZZLES.length];
+    let keys = [...puz().letters];
+    let pick = [];
+    let drag = false;
+    let ctx = null;
+    let walletMode = "deposit";
+
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+    const toast = m => { document.getElementById("toast").textContent = m; };
+    const setVal = (id, v) => { document.getElementById(id).value = v.toFixed(2); };
+
+    function beep(f) {
+      if (!state.sound) return;
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; g.gain.setValueAtTime(0.05, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.11);
+      } catch {}
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("drawer").classList.toggle("hidden", !open);
+      document.getElementById("drawerBackdrop").classList.toggle("hidden", !open);
+    }
+
+    function setWalletMode(mode) {
+      walletMode = mode;
+      document.getElementById("wallet-deposit").classList.toggle("hidden", mode !== "deposit");
+      document.getElementById("wallet-withdraw").classList.toggle("hidden", mode !== "withdraw");
+      document.getElementById("segDeposit").classList.toggle("active", mode === "deposit");
+      document.getElementById("segWithdraw").classList.toggle("active", mode === "withdraw");
+    }
+
+    function setTab(t) {
+      ["arena","wallet","leaderboard","invite","levels"].forEach(x => document.getElementById("tab-"+x).classList.toggle("hidden", x !== t));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.t === t));
+      document.getElementById("langMenu").classList.add("hidden");
+      if (t === "levels") renderCP();
+      if (t === "leaderboard") renderBoard();
+      renderTx();
+    }
+
+    function openInviteModal() { toggleDrawer(false); setTab("invite"); }
+    function openLevelsModal() { toggleDrawer(false); setTab("levels"); }
+
+    function toggleLangs() {
+      const m = document.getElementById("langMenu");
+      m.classList.toggle("hidden");
+      m.innerHTML = LANGS.map(l => `<button type="button" class="lang-opt ${state.lang===l.code?'active':''}" onclick="pickLang('${l.code}')">${l.label} • ${l.name}</button>`).join("");
+    }
+    function pickLang(code) {
+      state.lang = code;
+      save();
+      document.getElementById("langMenu").classList.add("hidden");
+      render();
+    }
+
+    function shuffleKeys() {
+      for (let i = keys.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [keys[i], keys[j]] = [keys[j], keys[i]];
+      }
+      pick = [];
+      const piBtn = document.getElementById("piShuffleBtn");
+      piBtn.classList.remove("spin");
+      void piBtn.offsetWidth;
+      piBtn.classList.add("spin");
+      renderWheel(); renderGuess(); beep(390);
+      toast("Letters shuffled");
+    }
+
+    function submitPick() {
+      const w = pick.map(i => keys[i]).join("");
+      pick = []; renderWheel(); renderGuess();
+      if (w.length < 2) return;
+      const d = puz();
+      if (d.words.includes(w) && !state.found.includes(w)) {
+        state.found.push(w);
+        state.combo = Math.min(3, +(state.combo + 0.25).toFixed(2));
+        beep(720); toast(`Verified Pi word: ${w}`);
+        if (state.found.length === d.words.length) {
+          state.balance = +(state.balance + 0.01).toFixed(4);
+          state.tx.unshift({ t:`Level ${state.level} Reward`, a:"+0.0100 π" });
+          state.level = Math.min(TOTAL, state.level + 1);
+          state.found = []; state.open = []; keys = [...puz().letters];
+          toast("Level cleared! +0.01 π");
+        }
+        save(); render();
+      } else {
+        state.combo = 1; save(); render(); toast("Try another Pi keyword");
+      }
+    }
+
+    function hint(free) {
+      if (!free) {
+        if (state.balance < 0.01) return toast("Need 0.01 π for hint");
+        state.balance = +(state.balance - 0.01).toFixed(4);
+      }
+      const tot = puz().words.join("").length;
+      for (let i = 0; i < tot; i++) if (!state.open.includes(i)) { state.open.push(i); break; }
+      save(); render(); beep(580); toast(free ? "Free Hammer applied" : "Hint opened (-0.01 π)");
+    }
+
+    function deposit() {
+      const a = parseFloat(document.getElementById("depAmt").value);
+      if (isNaN(a) || a <= 0) return toast("Enter a valid Pi amount");
+      state.balance = +(state.balance + a).toFixed(4);
+      state.tx.unshift({ t:"Deposit", a:`+${a.toFixed(4)} π` });
+      save(); render(); renderTx(); toast(`Deposited +${a.toFixed(4)} π`);
+    }
+    function withdraw() {
+      const addr = document.getElementById("wdrAddr").value.trim();
+      const a = parseFloat(document.getElementById("wdrAmt").value);
+      if (isNaN(a) || a < 0.1) return toast("Minimum withdrawal is 0.10 π");
+      if (state.balance < a) return toast("Insufficient Pi balance");
+      state.balance = +(state.balance - a).toFixed(4);
+      state.tx.unshift({ t: addr ? `Withdraw (${addr.slice(0,6)}...)` : "Withdraw", a:`-${a.toFixed(4)} π` });
+      save(); render(); renderTx(); toast(`Queued ${a.toFixed(4)} π`);
+    }
+    function jumpLvl() {
+      const v = parseInt(document.getElementById("jumpInp").value, 10);
+      if (isNaN(v) || v < 1 || v > TOTAL) return toast("Enter 1 - 3000");
+      state.level = v; state.found = []; state.open = []; keys = [...puz().letters];
+      save(); setTab("arena"); render();
+    }
+    function copyRef() { navigator.clipboard?.writeText("PILEX-PI-NODE").catch(()=>{}); toast("Referral code copied"); }
+    function shareLink() { navigator.clipboard?.writeText(location.href).catch(()=>{}); toast("PiNet link copied"); }
+    function toggleSound() { state.sound = !state.sound; save(); render(); }
+
+    function wheelCoords(i) {
+      const cx = 118, cy = 118, r = 80;
+      const ang = (i / keys.length) * Math.PI * 2 - Math.PI / 2;
+      return { x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r };
+    }
+
+    function renderWheel() {
+      const box = document.getElementById("wheelBox");
+      box.querySelectorAll(".key").forEach(e => e.remove());
+      keys.forEach((ch, i) => {
+        const pt = wheelCoords(i);
+        const el = document.createElement("div");
+        el.className = "key" + (pick.includes(i) ? " pick" : "");
+        el.style.left = pt.x + "px";
+        el.style.top = pt.y + "px";
+        el.textContent = ch;
+        el.dataset.i = i;
+        el.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          drag = true;
+          pick = [i];
+          renderWheel(); renderGuess(); beep(440);
+        });
+        box.appendChild(el);
+      });
+      const pts = pick.map(i => { const c = wheelCoords(i); return `${c.x},${c.y}`; }).join(" ");
+      document.getElementById("wheelLine").setAttribute("points", pts);
+    }
+
+    document.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const box = document.getElementById("wheelBox").getBoundingClientRect();
+      const px = e.clientX - box.left, py = e.clientY - box.top;
+      for (let i = 0; i < keys.length; i++) {
+        const c = wheelCoords(i);
+        if (Math.hypot(px - c.x, py - c.y) <= 28) {
+          if (pick.length >= 2 && pick[pick.length - 2] === i) {
+            pick.pop(); renderWheel(); renderGuess();
+          } else if (!pick.includes(i)) {
+            pick.push(i); renderWheel(); renderGuess(); beep(440 + pick.length * 50);
+          }
+          break;
+        }
+      }
+    });
+    document.addEventListener("pointerup", () => { if (drag) { drag = false; submitPick(); } });
+    function renderGuess() { document.getElementById("guessTxt").textContent = pick.map(i => keys[i]).join(""); }
+
+    function renderWords() {
+      const d = puz(), box = document.getElementById("wordsBox");
+      box.innerHTML = ""; let k = 0;
+      d.words.forEach(w => {
+        const r = document.createElement("div"); r.className = "row";
+        const done = state.found.includes(w);
+        for (let i = 0; i < w.length; i++) {
+          const idx = k++, show = done || state.open.includes(idx);
+          r.innerHTML += `<div class="slot ${show?'open':''}">${show?w[i]:''}</div>`;
+        }
+        box.appendChild(r);
+      });
+      document.getElementById("cntTxt").textContent = `${state.found.length} / ${d.words.length}`;
+    }
+
+    function renderCP() {
+      document.getElementById("cpBox").innerHTML = [1,100,500,1000,2000,3000].map(l =>
+        `<div class="log"><span>Level ${l} / ${TOTAL}</span><button type="button" class="btn" style="padding:4px 9px;" onclick="state.level=${l};state.found=[];state.open=[];keys=[...puz().letters];save();setTab('arena');render();">Play</button></div>`
+      ).join("");
+    }
+
+    function renderTx() {
+      document.getElementById("txLog").innerHTML = state.tx.map(x => {
+        const isPos = x.a.startsWith("+");
+        return `<div class="log"><span>${x.t}</span><strong style="color:${isPos?'var(--ok)':'var(--gold-hi)'}">${x.a}</strong></div>`;
+      }).join("") || `<div class="h-sub">—</div>`;
+    }
+
+    function renderBoard() {
+      const players = [
+        { name: "PiNode_Alpha", lvl: Math.max(state.level + 42, 48), score: "12.40 π" },
+        { name: "CoreValidator", lvl: Math.max(state.level + 19, 25), score: "8.15 π" },
+        { name: "You (Pioneer)", lvl: state.level, score: `${state.balance.toFixed(2)} π` },
+        { name: "MainnetScout", lvl: Math.max(state.level - 1, 1), score: "3.90 π" },
+        { name: "BlockBuilder", lvl: Math.max(state.level - 3, 1), score: "2.10 π" }
+      ];
+      document.getElementById("boardList").innerHTML = players.map((p, idx) =>
+        `<div class="log"><div class="rank-left"><span class="rank-pos">${idx + 1}</span><div><strong>${p.name}</strong><div class="sub">Lvl ${p.lvl}</div></div></div><strong style="color:var(--gold-hi)">${p.score}</strong></div>`
+      ).join("");
+    }
+
+    function render() {
+      const u = T[state.lang] || T.en;
+      const dir = LANG_DIR[state.lang] || "ltr";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = dir;
+      document.querySelector(".app").dir = dir;
+
+      document.getElementById("langBtn").textContent = `🌐 ${state.lang.toUpperCase()}`;
+      document.getElementById("uiSub").textContent = u.sub;
+      document.getElementById("lvlBtn").textContent = `Lvl ${state.level}`;
+      document.getElementById("uiBalLbl").textContent = u.bal;
+      document.getElementById("uiBalLbl2").textContent = u.bal;
+      document.getElementById("balTxt").textContent = `${state.balance.toFixed(4)} π`;
+      document.getElementById("balTxt2").textContent = `${state.balance.toFixed(4)} π`;
+      document.getElementById("chipCombo").textContent = `${state.combo.toFixed(2)}x`;
+      document.getElementById("chipWorld").textContent = u.world;
+      document.getElementById("lvlTitle").textContent = `${u.lvl} ${state.level} • ${u.world}`;
+      document.getElementById("bHint").textContent = u.hint;
+      document.getElementById("bHammer").textContent = u.ham;
+      document.getElementById("segDeposit").textContent = u.depSeg;
+      document.getElementById("segWithdraw").textContent = u.wdrSeg;
+      document.getElementById("uiDepTitle").textContent = u.depT;
+      document.getElementById("uiDepSub").textContent = u.depS;
+      document.getElementById("bDep").textContent = u.depB;
+      document.getElementById("uiWdrTitle").textContent = u.wdrT;
+      document.getElementById("uiWdrSub").textContent = u.wdrS;
+      document.getElementById("bWdr").textContent = u.wdrB;
+      document.getElementById("uiTxTitle").textContent = u.txT;
+      document.getElementById("uiBoardTitle").textContent = u.boardT;
+      document.getElementById("uiBoardSub").textContent = u.boardS;
+      document.getElementById("uiInvTitle").textContent = u.invT;
+      document.getElementById("uiInvSub").textContent = u.invS;
+      document.getElementById("bShare").textContent = u.share;
+      document.getElementById("uiJumpTitle").textContent = u.jumpT;
+      document.getElementById("dArena").textContent = u.nav[0];
+      document.getElementById("dWallet").textContent = u.nav[1];
+      document.getElementById("dBoard").textContent = u.nav[2];
+      document.getElementById("dInvite").textContent = u.invT;
+      document.getElementById("dLevels").textContent = u.jumpT;
+      document.getElementById("dSound").textContent = state.sound ? u.sOn : u.sOff;
+
+      document.querySelectorAll(".nav-btn .n").forEach((el, i) => { if (u.nav[i]) el.textContent = u.nav[i]; });
+      toast(u.toast);
+      renderWords(); renderWheel(); renderGuess();
+    }
+
+    render(); renderTx(); renderBoard();
+  </script>
+</body>
+</html>
