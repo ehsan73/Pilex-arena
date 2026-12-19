@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PiLex Arena — Pi Ecosystem Edition</title>
+  <style>
+    :root {
+      --bg: #0a0516;
+      --surface: #140b29;
+      --card: #1d103b;
+      --purple: #783be8;
+      --purple-hi: #a478ff;
+      --gold: #f5b942;
+      --gold-hi: #ffe08a;
+      --text: #f7f5ff;
+      --muted: #b6aad6;
+      --ok: #22c55e;
+      --line: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+    body { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 440px; height: 100dvh; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--surface), var(--bg)); border-inline: 1px solid var(--line); position: relative; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .orb { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--gold)); color: #120924; font-weight: 900; font-size: 1.2rem; display: grid; place-items: center; flex: none; }
+    .title { font-weight: 900; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hdr-btns { display: flex; gap: 6px; flex: none; }
+    .pill { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 9px; font-size: 0.72rem; font-weight: 800; cursor: pointer; }
+    .pill.gold { border-color: rgba(245,185,66,0.5); background: rgba(245,185,66,0.14); color: var(--gold-hi); }
+
+    .lang-menu { position: absolute; top: 54px; inset-inline-end: 12px; z-index: 40; width: 210px; background: var(--card); border: 1px solid rgba(245,185,66,0.4); border-radius: 16px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; box-shadow: 0 14px 32px rgba(0,0,0,0.65); }
+    .lang-opt { border: none; border-radius: 10px; padding: 7px 6px; background: var(--surface); color: var(--text); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .lang-opt.active { background: var(--gold); color: #120924; font-weight: 900; }
+
+    .main { flex: 1; overflow-y: auto; padding: 10px 14px 76px; display: flex; flex-direction: column; gap: 10px; }
+    .toast { text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--gold-hi); min-height: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+    .hero { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(120,59,232,0.28), rgba(29,16,59,0.95)); border-color: rgba(245,185,66,0.3); }
+    .bal { font-size: 1.45rem; font-weight: 950; color: var(--gold-hi); }
+    .chips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .chip { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(10,5,22,0.6); border: 1px solid var(--line); color: var(--muted); }
+
+    .board-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 8px; }
+    .badge { background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.4); color: #4ade80; border-radius: 999px; padding: 2px 9px; font-size: 0.72rem; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+    .words { display: flex; flex-direction: column; gap: 6px; direction: ltr; unicode-bidi: isolate; margin-bottom: 10px; }
+    .row { display: flex; justify-content: center; gap: 5px; }
+    .slot { width: 34px; height: 34px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 900; font-size: 0.98rem; }
+    .slot.open { background: linear-gradient(135deg, var(--purple), #4e1ea8); border-color: var(--gold); color: var(--gold-hi); }
+
+    /* Floating live word preview without box or extra buttons */
+    .live-word { text-align: center; min-height: 28px; font-weight: 950; font-size: 1.15rem; letter-spacing: 5px; color: var(--gold-hi); direction: ltr; unicode-bidi: isolate; margin-bottom: 6px; text-shadow: 0 2px 14px rgba(245, 185, 66, 0.35); }
+
+    .wheel { position: relative; width: 236px; height: 236px; margin: 0 auto 12px; border-radius: 50%; background: radial-gradient(circle, rgba(120,59,232,0.25), rgba(10,5,22,0.96)); border: 2px solid rgba(245,185,66,0.35); touch-action: none; }
+    .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .wheel-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(145deg, rgba(245,185,66,0.26), rgba(120,59,232,0.35)); border: 1.5px solid rgba(245,185,66,0.65); color: var(--gold-hi); font-weight: 900; font-size: 1.45rem; display: grid; place-items: center; cursor: pointer; box-shadow: 0 0 20px rgba(245,185,66,0.25); transition: transform 0.22s ease; }
+    .wheel-center:active { transform: translate(-50%,-50%) scale(0.92) rotate(90deg); }
+    .wheel-center.spin { animation: piSpin 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes piSpin {
+      0% { transform: translate(-50%,-50%) rotate(0deg) scale(1); }
+      50% { transform: translate(-50%,-50%) rotate(180deg) scale(1.12); }
+      100% { transform: translate(-50%,-50%) rotate(360deg) scale(1); }
+    }
+
+    .key { position: absolute; width: 50px; height: 50px; border-radius: 50%; transform: translate(-50%,-50%); background: linear-gradient(145deg, #2d185c, #180c33); border: 2px solid var(--purple-hi); color: #fff; font-weight: 900; font-size: 1.15rem; display: grid; place-items: center; cursor: pointer; transition: left 0.28s cubic-bezier(0.22,1,0.36,1), top 0.28s cubic-bezier(0.22,1,0.36,1), transform 0.12s ease; }
+    .key.pick { background: linear-gradient(135deg, var(--gold-hi), #d8900d); color: #120924; border-color: #fff; transform: translate(-50%,-50%) scale(1.1); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .btn { border: none; border-radius: 12px; padding: 10px 8px; font-weight: 800; font-size: 0.76rem; color: #fff; background: linear-gradient(135deg, var(--purple), #5725bd); cursor: pointer; }
+    .btn.gold { background: linear-gradient(135deg, var(--gold), #d8900d); color: #120924; }
+    .btn.ghost { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
+
+    .h-title { font-weight: 900; font-size: 0.9rem; margin-bottom: 4px; }
+    .h-sub { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+    .inp { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 9px 10px; color: #fff; font-weight: 700; margin-bottom: 7px; }
+    .log { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; font-size: 0.75rem; margin-bottom: 6px; }
+    .code-box { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border: 1px solid rgba(245,185,66,0.4); border-radius: 12px; padding: 8px 10px; font-weight: 900; color: var(--gold-hi); margin-bottom: 8px; font-size: 0.82rem; }
+
+    .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: rgba(16,8,34,0.97); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 6px 8px; }
+    .nav-btn { border: none; background: transparent; color: var(--muted); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.64rem; font-weight: 800; cursor: pointer; }
+    .nav-btn.active { color: var(--gold-hi); background: rgba(245,185,66,0.12); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hdr">
+      <div class="brand">
+        <div class="orb">π</div>
+        <div style="min-width:0;">
+          <div class="title">PiLex Arena</div>
+          <div class="sub" id="uiSub">Pi Ecosystem • 3000 Levels</div>
+        </div>
+      </div>
+      <div class="hdr-btns">
+        <button class="pill" id="langBtn" onclick="toggleLangs()">🌐 EN</button>
+        <button class="pill gold" id="lvlBtn" onclick="setTab('rewards')">Lvl 1</button>
+      </div>
+    </header>
+
+    <div class="lang-menu hidden" id="langMenu"></div>
+
+    <main class="main">
+      <div class="toast" id="toast">Swipe letters • Tap π to shuffle</div>
+
+      <section id="tab-arena" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card hero">
+          <div>
+            <div class="sub" id="uiBalLbl">Available Pi Balance</div>
+            <div class="bal" id="balTxt">0.1000 π</div>
+          </div>
+          <div class="chips">
+            <span class="chip" id="chipRank">Pioneer</span>
+            <span class="chip" id="chipCombo">1.00x</span>
+            <span class="chip" id="chipWorld">Genesis Node</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="board-top">
+            <strong id="lvlTitle">Level 1 • Genesis Node</strong>
+            <span class="badge" id="cntTxt">0 / 4</span>
+          </div>
+          <div class="words" id="wordsBox"></div>
+          <div class="live-word" id="guessTxt"></div>
+          <div class="wheel" id="wheelBox">
+            <svg class="wheel-svg" id="wheelSvg" viewBox="0 0 236 236">
+              <polyline id="wheelLine" fill="none" stroke="#ffd97d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <button type="button" class="wheel-center" id="piShuffleBtn" title="Shuffle letters" onclick="shuffleKeys()">π</button>
+          </div>
+          <div class="grid-2">
+            <button class="btn" id="bHint" onclick="hint(false)">💡 Hint (0.01π)</button>
+            <button class="btn gold" id="bHammer" onclick="hint(true)">🔨 Hammer</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-deposit" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiDepTitle">Deposit Pi</div>
+          <div class="h-sub" id="uiDepSub">Top up your arena balance for hints and daily leagues.</div>
+          <div class="grid-2" style="margin-bottom:7px;">
+            <button class="btn ghost" onclick="setVal('depAmt',0.05)">+0.05 π</button>
+            <button class="btn ghost" onclick="setVal('depAmt',0.25)">+0.25 π</button>
+          </div>
+          <input class="inp" type="number" step="0.01" min="0.01" id="depAmt" value="0.10" />
+          <button class="btn gold" style="width:100%;" id="bDep" onclick="deposit()">Confirm Deposit</button>
+        </div>
+        <div class="card">
+          <div class="h-title" id="uiDepLog">Deposit History</div>
+          <div id="depLog"></div>
+        </div>
+      </section>
+
+      <section id="tab-withdraw" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiWdrTitle">Withdraw Pi</div>
+          <div class="h-sub" id="uiWdrSub">Minimum withdrawal is 0.10 π.</div>
+          <input class="inp" type="text" id="wdrAddr" placeholder="Pi Wallet Address (G...)" />
+          <input class="inp" type="number" step="0.01" min="0.10" id="wdrAmt" value="0.10" />
+          <button class="btn gold" style="width:100%;" id="bWdr" onclick="withdraw()">Request Withdrawal</button>
+        </div>
+        <div class="card">
+          <div class="h-title" id="uiWdrLog">Withdrawal History</div>
+          <div id="wdrLog"></div>
+        </div>
+      </section>
+
+      <section id="tab-rewards" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiRewTitle">Rewards & League</div>
+          <div class="grid-2">
+            <button class="btn gold" id="bQuest" onclick="quest()">🎁 Quest (+0.03π)</button>
+            <button class="btn" id="bLeague" onclick="league()">🏆 League (0.05π)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="h-title" id="uiJumpTitle">Jump to Level (1–3000)</div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input class="inp" style="margin:0;" type="number" min="1" max="3000" id="jumpInp" placeholder="1 - 3000" />
+            <button class="btn gold" onclick="jumpLvl()">Go</button>
+          </div>
+          <div id="cpBox"></div>
+        </div>
+      </section>
+
+      <section id="tab-invite" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div class="h-title" id="uiInvTitle">Invite Friends</div>
+          <div class="h-sub" id="uiInvSub">Share your Pi referral code for bonus XP.</div>
+          <div class="code-box"><span id="refCode">PILEX-PI-NODE</span><button class="btn gold" style="padding:5px 9px;" onclick="copyRef()">Copy</button></div>
+          <button class="btn" style="width:100%;" id="bShare" onclick="shareLink()">Share on PiNet</button>
+        </div>
+        <div class="card">
+          <div class="h-title" id="uiInfoTitle">App Info & Audio</div>
+          <div class="h-sub" id="uiSdk">SDK: Simulation / Sandbox Ready • Local Save</div>
+          <button class="btn ghost" style="width:100%;" id="bSound" onclick="toggleSound()">🔊 Sound: ON</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-t="arena" onclick="setTab('arena')"><span>π</span><span class="n">Arena</span></button>
+      <button class="nav-btn" data-t="deposit" onclick="setTab('deposit')"><span>⬇️</span><span class="n">Deposit</span></button>
+      <button class="nav-btn" data-t="withdraw" onclick="setTab('withdraw')"><span>⬆️</span><span class="n">Withdraw</span></button>
+      <button class="nav-btn" data-t="rewards" onclick="setTab('rewards')"><span>🏆</span><span class="n">Rewards</span></button>
+      <button class="nav-btn" data-t="invite" onclick="setTab('invite')"><span>👥</span><span class="n">Invite</span></button>
+    </nav>
+  </div>
+
+  <script>
+    const TOTAL = 3000;
+    const KEY = "pilex_arena_clean_v3";
+    const LANGS = [
+      { code: "en", label: "EN", name: "English", dir: "ltr" },
+      { code: "fa", label: "FA", name: "فارسی", dir: "rtl" },
+      { code: "tr", label: "TR", name: "Türkçe", dir: "ltr" },
+      { code: "ar", label: "AR", name: "العربية", dir: "rtl" },
+      { code: "es", label: "ES", name: "Español", dir: "ltr" },
+      { code: "fr", label: "FR", name: "Français", dir: "ltr" },
+      { code: "de", label: "DE", name: "Deutsch", dir: "ltr" },
+      { code: "ru", label: "RU", name: "Русский", dir: "ltr" },
+      { code: "zh", label: "ZH", name: "中文", dir: "ltr" },
+      { code: "ja", label: "JA", name: "日本語", dir: "ltr" }
+    ];
+    const T = {
+      en: { sub: "Pi Ecosystem • 3000 Levels", nav: ["Arena","Deposit","Withdraw","Rewards","Invite"], bal: "Available Pi Balance", world: "Genesis Node", lvl: "Level", hint: "💡 Hint (0.01π)", ham: "🔨 Hammer", depT: "Deposit Pi", depS: "Top up your arena balance for hints and daily leagues.", depB: "Confirm Deposit", depL: "Deposit History", wdrT: "Withdraw Pi", wdrS: "Minimum withdrawal is 0.10 π.", wdrB: "Request Withdrawal", wdrL: "Withdrawal History", rewT: "Rewards & League", quest: "🎁 Quest (+0.03π)", league: "🏆 League (0.05π)", jumpT: "Jump to Level (1–3000)", invT: "Invite Friends", invS: "Share your Pi referral code for bonus XP.", share: "Share on PiNet", infoT: "App Info & Audio", sOn: "🔊 Sound: ON", sOff: "🔇 Sound: OFF" },
+      fa: { sub: "اکوسیستم پای • ۳۰۰۰ مرحله", nav: ["آرنا","واریز","برداشت","جوایز","دعوت"], bal: "موجودی قابل استفاده Pi", world: "گره پیدایش", lvl: "مرحله", hint: "💡 راهنما (0.01π)", ham: "🔨 چکش", depT: "واریز Pi", depS: "شارژ موجودی برای راهنما و لیگ روزانه.", depB: "تأیید واریز", depL: "تاریخچه واریز", wdrT: "برداشت Pi", wdrS: "حداقل برداشت 0.10 π است.", wdrB: "ثبت برداشت", wdrL: "تاریخچه برداشت", rewT: "جوایز و لیگ", quest: "🎁 ماموریت (+0.03π)", league: "🏆 لیگ (0.05π)", jumpT: "پرش به مرحله (۱–۳۰۰۰)", invT: "دعوت دوستان", invS: "کد دعوت پای را بفرستید.", share: "اشتراک در PiNet", infoT: "اطلاعات و صدا", sOn: "🔊 صدا: روشن", sOff: "🔇 صدا: خاموش" }
+    };
+    const PUZZLES = [
+      { letters: ["N","O","D","E"], words: ["NODE","DONE","ONE","DEN"] },
+      { letters: ["M","A","I","N"], words: ["MAIN","MAN","MIN"] },
+      { letters: ["K","Y","C","P"], words: ["KYC","PYC"] },
+      { letters: ["H","A","S","H"], words: ["HASH","ASH"] },
+      { letters: ["S","D","K","P"], words: ["SDK","PAD"] },
+      { letters: ["P","I","N","E"], words: ["PINE","PIN","PIE"] }
+    ];
+
+    let state = { lang:"en", level:1, balance:0.10, combo:1.0, sound:true, found:[], open:[], dep:[{t:"Sandbox Grant",a:"+0.1000 π"}], wdr:[] };
+    try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
+    const puz = () => PUZZLES[(state.level - 1) % PUZZLES.length];
+    let keys = [...puz().letters];
+    let pick = [];
+    let drag = false;
+    let ctx = null;
+
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+    const toast = m => { document.getElementById("toast").textContent = m; };
+    const setVal = (id, v) => { document.getElementById(id).value = v.toFixed(2); };
+
+    function beep(f) {
+      if (!state.sound) return;
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; g.gain.setValueAtTime(0.05, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.11);
+      } catch {}
+    }
+
+    function setTab(t) {
+      ["arena","deposit","withdraw","rewards","invite"].forEach(x => document.getElementById("tab-"+x).classList.toggle("hidden", x !== t));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.t === t));
+      document.getElementById("langMenu").classList.add("hidden");
+      if (t === "rewards") renderCP();
+      renderLogs();
+    }
+
+    function toggleLangs() {
+      const m = document.getElementById("langMenu");
+      m.classList.toggle("hidden");
+      m.innerHTML = LANGS.map(l => `<button class="lang-opt ${state.lang===l.code?'active':''}" onclick="pickLang('${l.code}','${l.dir}')">${l.label} • ${l.name}</button>`).join("");
+    }
+    function pickLang(code, dir) {
+      state.lang = code; document.documentElement.lang = code; document.documentElement.dir = dir;
+      save(); document.getElementById("langMenu").classList.add("hidden"); render();
+    }
+
+    function shuffleKeys() {
+      for (let i = keys.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [keys[i], keys[j]] = [keys[j], keys[i]];
+      }
+      pick = [];
+      const piBtn = document.getElementById("piShuffleBtn");
+      piBtn.classList.remove("spin");
+      void piBtn.offsetWidth;
+      piBtn.classList.add("spin");
+      renderWheel(); renderGuess(); beep(390);
+      toast("Letters shuffled");
+    }
+
+    function submitPick() {
+      const w = pick.map(i => keys[i]).join("");
+      pick = []; renderWheel(); renderGuess();
+      if (w.length < 2) return;
+      const d = puz();
+      if (d.words.includes(w) && !state.found.includes(w)) {
+        state.found.push(w);
+        state.combo = Math.min(3, +(state.combo + 0.25).toFixed(2));
+        beep(720); toast(`Verified Pi word: ${w}`);
+        if (state.found.length === d.words.length) {
+          state.balance = +(state.balance + 0.01).toFixed(4);
+          state.dep.unshift({ t:`Level ${state.level} Reward`, a:"+0.0100 π" });
+          state.level = Math.min(TOTAL, state.level + 1);
+          state.found = []; state.open = []; keys = [...puz().letters];
+          toast("Level cleared! +0.01 π");
+        }
+        save(); render();
+      } else {
+        state.combo = 1; save(); render(); toast("Try another Pi keyword");
+      }
+    }
+
+    function hint(free) {
+      if (!free) {
+        if (state.balance < 0.01) return toast("Need 0.01 π for hint");
+        state.balance = +(state.balance - 0.01).toFixed(4);
+      }
+      const tot = puz().words.join("").length;
+      for (let i = 0; i < tot; i++) if (!state.open.includes(i)) { state.open.push(i); break; }
+      save(); render(); beep(580); toast(free ? "Free Hammer applied" : "Hint opened (-0.01 π)");
+    }
+
+    function deposit() {
+      const a = parseFloat(document.getElementById("depAmt").value);
+      if (isNaN(a) || a <= 0) return toast("Enter a valid Pi amount");
+      state.balance = +(state.balance + a).toFixed(4);
+      state.dep.unshift({ t:"Pi Deposit", a:`+${a.toFixed(4)} π` });
+      save(); render(); renderLogs(); toast(`Deposited +${a.toFixed(4)} π`);
+    }
+    function withdraw() {
+      const addr = document.getElementById("wdrAddr").value.trim();
+      const a = parseFloat(document.getElementById("wdrAmt").value);
+      if (isNaN(a) || a < 0.1) return toast("Minimum withdrawal is 0.10 π");
+      if (state.balance < a) return toast("Insufficient Pi balance");
+      state.balance = +(state.balance - a).toFixed(4);
+      state.wdr.unshift({ t: addr ? `To ${addr.slice(0,7)}...` : "Pi Payout", a:`-${a.toFixed(4)} π` });
+      save(); render(); renderLogs(); toast(`Queued ${a.toFixed(4)} π`);
+    }
+    function quest() { state.balance = +(state.balance+0.03).toFixed(4); state.dep.unshift({t:"Daily Quest",a:"+0.0300 π"}); save(); render(); renderLogs(); toast("+0.03 π claimed"); }
+    function league() { if (state.balance < 0.05) return toast("Need 0.05 π"); state.balance = +(state.balance-0.05).toFixed(4); save(); render(); toast("Joined Pi League"); }
+    function jumpLvl() {
+      const v = parseInt(document.getElementById("jumpInp").value, 10);
+      if (isNaN(v) || v < 1 || v > TOTAL) return toast("Enter 1 - 3000");
+      state.level = v; state.found = []; state.open = []; keys = [...puz().letters];
+      save(); setTab("arena"); render();
+    }
+    function copyRef() { navigator.clipboard?.writeText("PILEX-PI-NODE").catch(()=>{}); toast("Referral code copied"); }
+    function shareLink() { navigator.clipboard?.writeText(location.href).catch(()=>{}); toast("PiNet link copied"); }
+    function toggleSound() { state.sound = !state.sound; save(); render(); }
+
+    function wheelCoords(i) {
+      const cx = 118, cy = 118, r = 80;
+      const ang = (i / keys.length) * Math.PI * 2 - Math.PI / 2;
+      return { x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r };
+    }
+
+    function renderWheel() {
+      const box = document.getElementById("wheelBox");
+      box.querySelectorAll(".key").forEach(e => e.remove());
+      keys.forEach((ch, i) => {
+        const pt = wheelCoords(i);
+        const el = document.createElement("div");
+        el.className = "key" + (pick.includes(i) ? " pick" : "");
+        el.style.left = pt.x + "px";
+        el.style.top = pt.y + "px";
+        el.textContent = ch;
+        el.dataset.i = i;
+        el.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          drag = true;
+          pick = [i];
+          renderWheel(); renderGuess(); beep(440);
+        });
+        box.appendChild(el);
+      });
+      const pts = pick.map(i => { const c = wheelCoords(i); return `${c.x},${c.y}`; }).join(" ");
+      document.getElementById("wheelLine").setAttribute("points", pts);
+    }
+
+    document.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const box = document.getElementById("wheelBox").getBoundingClientRect();
+      const px = e.clientX - box.left, py = e.clientY - box.top;
+      for (let i = 0; i < keys.length; i++) {
+        const c = wheelCoords(i);
+        if (Math.hypot(px - c.x, py - c.y) <= 28) {
+          if (pick.length >= 2 && pick[pick.length - 2] === i) {
+            pick.pop(); renderWheel(); renderGuess();
+          } else if (!pick.includes(i)) {
+            pick.push(i); renderWheel(); renderGuess(); beep(440 + pick.length * 50);
+          }
+          break;
+        }
+      }
+    });
+    document.addEventListener("pointerup", () => { if (drag) { drag = false; submitPick(); } });
+    function renderGuess() { document.getElementById("guessTxt").textContent = pick.map(i => keys[i]).join(""); }
+
+    function renderWords() {
+      const d = puz(), box = document.getElementById("wordsBox");
+      box.innerHTML = ""; let k = 0;
+      d.words.forEach(w => {
+        const r = document.createElement("div"); r.className = "row";
+        const done = state.found.includes(w);
+        for (let i = 0; i < w.length; i++) {
+          const idx = k++, show = done || state.open.includes(idx);
+          r.innerHTML += `<div class="slot ${show?'open':''}">${show?w[i]:''}</div>`;
+        }
+        box.appendChild(r);
+      });
+      document.getElementById("cntTxt").textContent = `${state.found.length} / ${d.words.length}`;
+    }
+
+    function renderCP() {
+      document.getElementById("cpBox").innerHTML = [1,100,500,1000,2000,3000].map(l =>
+        `<div class="log"><span>Level ${l} / ${TOTAL}</span><button class="btn" style="padding:4px 9px;" onclick="state.level=${l};state.found=[];state.open=[];keys=[...puz().letters];save();setTab('arena');render();">Play</button></div>`
+      ).join("");
+    }
+
+    function renderLogs() {
+      document.getElementById("depLog").innerHTML = state.dep.map(x => `<div class="log"><span>${x.t}</span><strong style="color:var(--ok)">${x.a}</strong></div>`).join("") || `<div class="h-sub">—</div>`;
+      document.getElementById("wdrLog").innerHTML = state.wdr.map(x => `<div class="log"><span>${x.t}</span><strong style="color:var(--gold-hi)">${x.a}</strong></div>`).join("") || `<div class="h-sub">—</div>`;
+    }
+
+    function render() {
+      const u = T[state.lang] || T.en;
+      document.getElementById("langBtn").textContent = `🌐 ${state.lang.toUpperCase()}`;
+      document.getElementById("uiSub").textContent = u.sub;
+      document.getElementById("lvlBtn").textContent = `Lvl ${state.level}`;
+      document.getElementById("uiBalLbl").textContent = u.bal;
+      document.getElementById("balTxt").textContent = `${state.balance.toFixed(4)} π`;
+      document.getElementById("chipCombo").textContent = `${state.combo.toFixed(2)}x`;
+      document.getElementById("chipWorld").textContent = u.world;
+      document.getElementById("lvlTitle").textContent = `${u.lvl} ${state.level} • ${u.world}`;
+      document.getElementById("bHint").textContent = u.hint;
+      document.getElementById("bHammer").textContent = u.ham;
+      document.getElementById("uiDepTitle").textContent = u.depT; document.getElementById("uiDepSub").textContent = u.depS; document.getElementById("bDep").textContent = u.depB; document.getElementById("uiDepLog").textContent = u.depL;
+      document.getElementById("uiWdrTitle").textContent = u.wdrT; document.getElementById("uiWdrSub").textContent = u.wdrS; document.getElementById("bWdr").textContent = u.wdrB; document.getElementById("uiWdrLog").textContent = u.wdrL;
+      document.getElementById("uiRewTitle").textContent = u.rewT; document.getElementById("bQuest").textContent = u.quest; document.getElementById("bLeague").textContent = u.league; document.getElementById("uiJumpTitle").textContent = u.jumpT;
+      document.getElementById("uiInvTitle").textContent = u.invT; document.getElementById("uiInvSub").textContent = u.invS; document.getElementById("bShare").textContent = u.share;
+      document.getElementById("uiInfoTitle").textContent = u.infoT;
+      document.getElementById("bSound").textContent = state.sound ? u.sOn : u.sOff;
+      document.querySelectorAll(".nav-btn .n").forEach((el, i) => { if (u.nav[i]) el.textContent = u.nav[i]; });
+      renderWords(); renderWheel(); renderGuess();
+    }
+
+    render(); renderLogs();
+  </script>
+</body>
+</html>
